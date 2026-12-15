@@ -9,7 +9,7 @@ function navigation(active){
  document.title='Pixel2Public · '+({sites:'Discover',library:'Site library',home:'Campaigns',review:'Client review',plans:'Plans',editor:'Editor',connect:'Connect',planner:'Planner',settings:'Settings'}[active]||'Studio')
  layoutObserver?.disconnect()
  if(active==='review'){$('header').innerHTML=mark+'<span class="tag">Client review</span>';return}
- $('header').innerHTML=`<a href="#sites" class="identity">${mark}</a><nav>${[['sites','Discover','Compass'],['planner','Planner','SlidersHorizontal'],['home','Campaigns','Layers'],['community','Community','Layers'],['news','News',''],['connectors','Connectors',''],['connect','Contact','MessageSquare']].map(([path,n,i])=>link(path,n,i,(active==='library'?'sites':active)===path?'active':'')).join('')}</nav><div class="row account"><a class="avatar" title="My profile" href="#profile">${esc((data.profile.name||'P')[0].toUpperCase())}</a></div>`
+ $('header').innerHTML=`<a href="#sites" class="identity">${mark}</a><nav>${[['sites','Discover','Compass'],['planner','Planner','SlidersHorizontal'],['home','Campaigns','Layers'],['community','Community','Layers'],['news','The Venture',''],['connectors','Connectors',''],['connect','Contact','MessageSquare']].map(([path,n,i])=>link(path,n,i,(active==='library'?'sites':active)===path?'active':'')).join('')}</nav><div class="row account"><a class="avatar" title="My profile" href="#profile">${esc((data.profile.name||'P')[0].toUpperCase())}</a></div>`
 }
 function market(path,id){
  window.scrollTo(0,0)
@@ -147,10 +147,10 @@ function ranking(rows,p){
 }
 function plans(){
  let rates=JSON.parse(localStorage.valueInputs||'{}')
- main.innerHTML=`<section class="wrap">${hero('SUBSCRIPTIONS','Plans for your team','Select a preferred plan for this workspace. Prototype access is free. There is no checkout.')}
+ main.innerHTML=`<section class="wrap">${hero('SUBSCRIPTIONS','Plans for your team','Select a preferred plan for this workspace. Plan preferences are free. The optional one-visit report is separate.')}
  <div class="plans">${[['Free Preview','₹0','Explore the workflow',['Board gallery and map','Sample artwork','Basic placement checks']],['Agency Pro','₹4,999','Per agency per month',['Up to three designer seats','50 proposed previews per month','Version comparisons and reviews','Production handoff']],['Enterprise','Custom','For multi-team deployments',['Tailored location library','Team onboarding','Integration planning']]].map(([t,price,n,features],i)=>`<article class="sheet tier ${i===1?'match':''}"><small>0${i+1} / ${['EXPLORE','AGENCY','CUSTOM'][i]}</small><h2>${t}</h2><h1>${price}</h1><p>${n}</p>${features.map(f=>`<div class="row">${ic('Check')} ${f}</div>`).join('')}${action('tier:'+i,(data.profile.plan||'Free Preview')===t?'Preferred plan':'Set preference','Check',i===1?'lime wide':'outline wide')}</article>`).join('')}</div>
  <p>Proposed packaging only. Media rental and installation are separate from software pricing. OpenRouter usage depends on your own provider account.</p>
- <form class="sheet worth" id="worth"><small>AGENCY PRO / VALUE CALCULATOR</small><h2>Would the plan pay for itself?</h2><p>Use your own estimates for avoided revision work. Time value is only a cash saving if it actually reduces expenses.</p>
+ <section class="sheet between"><div><small>ONE VISIT / ₹1</small><h2>Agency Pro preview</h2><p>Compare all locations by first-month cost, including print. A single viewing ends when you close the report.</p></div><button class="primary" id="pass">Try once →</button></section><form class="sheet worth" id="worth"><small>AGENCY PRO / VALUE CALCULATOR</small><h2>Would the plan pay for itself?</h2><p>Use your own estimates for avoided revision work. Time value is only a cash saving if it actually reduces expenses.</p>
  <div class="splits">${entry('Campaigns each month','jobs',rates.jobs,'number','required min="1" max="10000"')}${entry('Minutes saved per campaign','minutes',rates.minutes,'number','required min="0" max="10000"')}${entry('Team cost per hour (₹)','hourly',rates.hourly,'number','required min="0" max="1000000"')}</div>
  <button class="primary wide">Calculate monthly value</button><div id="value"></div></form></section>`
  let f=$('#worth')
@@ -167,16 +167,7 @@ function settingsPage(){
  <div><div class="sheet"><h3>${ic('Sparkles')} OpenRouter</h3><p>${esc(model)} · ${key?'Tab key active':data.hasKey?'Server key configured':'No key configured'}</p>${btn('ai','AI settings','Settings','outline')}</div><div class="sheet"><h3>${esc(p.plan||'Free Preview')}</h3><p>Plan preference · no charges</p>${link('plans','View plans','ArrowRight','outline')}</div><div class="sheet"><h3>Board management</h3><p>Review submissions, update rates and calibrate placements.</p>${link('editor','Editor workspace','Lock','outline')}</div></div></div></section>`
  $('#profile').onsubmit=async e=>{e.preventDefault();data.profile=await api('profile',{...serial(e.target),plan:p.plan||'Free Preview'});notify('Profile saved')}
 }
-function connect(id){
- let history=data.saved.filter(x=>x.kind==='request')
- main.innerHTML=`<section class="wrap">${hero('PARTNER DESK','Connect','Prepare a request for a board operator, designer or production partner.',link('submit','List a board','Plus','primary'))}
- <div class="two"><form id="request" class="sheet"><h3>New enquiry</h3>${pick('Board','site',data.boards.map(b=>[b.site,b.title]),Number(id)||focusId)}
- ${pick('Service','service',['Media availability','Printing & installation','Site survey','Creative services'].map(x=>[x,x]))}
- <label>Request<textarea name="message" maxlength="900" rows="6" placeholder="Include dates, dimensions, budget and a way to reach you." required></textarea></label>
- <button class="primary wide">Prepare request ${ic('ArrowRight')}</button><p>Saved locally. You decide when and how to send it.</p></form>
- <div class="sheet"><h3>Prepared requests</h3>${history.length?history.map(x=>action('request:'+x.id,esc(x.body.name)+' · '+esc(x.body.service),'FileText','wide outline')).join(''):'<p>Your drafts will appear here.</p>'}</div></div></section>`
- $('#request').onsubmit=async e=>{e.preventDefault();let r=await api('save',{kind:'request',...serial(e.target)});data=await api('state');connect(id);draftRequest(r.id)}
-}
+function connect(id){return contactDesk(id)}
 function draftRequest(id){
  let r=data.saved.find(x=>x.id===id).body
  let text=[r.service+' — '+r.name,r.company,r.message,r.email,r.phone].filter(Boolean).join('\n\n')

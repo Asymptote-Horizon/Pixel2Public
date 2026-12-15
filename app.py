@@ -61,6 +61,7 @@ def image(data,fmt='jpeg'):
 
 @app.before_request
 def guard():
+    if request.endpoint=='gateway':return
     if request.method=='POST' and (request.headers.get('X-Studio')!='1' or request.headers.get('Sec-Fetch-Site','same-origin')!='same-origin'):abort(403)
 @app.after_request
 def headers(r):
@@ -93,6 +94,9 @@ def init_market():
     with closing(connect(dbpath)) as d, d:
         if url:d.execute('select pg_advisory_xact_lock(81276)')
         d.executescript("""
+          create table if not exists enquiries(id text primary key,author text,recipient text,board text,service text,message text,reply text,sent bigint);
+          create table if not exists passes(id text primary key,owner text,expires bigint,status text);
+          create table if not exists credits(digest text primary key,received bigint,uploaded bigint,claimed text unique);
           create table if not exists members(email text primary key, password text, answers text);
           create table if not exists favorites(owner text,site integer,primary key(owner,site));
           create table if not exists drafts(cid integer primary key, aid integer, site integer, config text, stamp integer);
@@ -103,7 +107,7 @@ def init_market():
           create table if not exists saved(id integer primary key,kind text,body text,created text default current_timestamp);
           create table if not exists shortlist(site integer primary key);
         """)
-        for table,col in [('campaigns','owner'),('campaigns','category'),('saved','owner')]:
+        for table,col in [('submissions','manager'),('campaigns','owner'),('campaigns','category'),('saved','owner')]:
             if url:d.execute(f'alter table {table} add column if not exists {col} text')
             elif col not in [row[1] for row in d.execute(f'pragma table_info({table})')]:
                 d.execute(f'alter table {table} add column {col} text')
@@ -145,7 +149,7 @@ def account():
     return jsonify(member=user())
 @app.before_request
 def private():
-    if request.endpoint in ('home','static','decision','account',None):return
+    if request.endpoint in ('home','static','decision','account','gateway',None):return
     if request.endpoint=='photo' and request.args.get('token'):
         one('select id from proofs where id=? and token=?',request.view_args['i'],request.args['token'])
         return
@@ -249,7 +253,7 @@ def submit_board():
         except (OSError,Image.DecompressionBombError,UnidentifiedImageError):raise ValueError('Choose valid JPEG, PNG or WebP photos.')
     b.update(count=len(pics),estimate=False,approx=False)
     with db():
-        i=db().execute('insert into submissions(fields) values(?)',(json.dumps(b),)).lastrowid
+        i=db().execute('insert into submissions(fields,manager) values(?,?)',(json.dumps(b),user())).lastrowid
         db().executemany('insert into photos values(?,?,?)',[(i,j,p) for j,p in enumerate(pics)])
     return jsonify(id=i)
 @app.get('/api/submissions')
@@ -440,6 +444,9 @@ def decision(token):
             p.id=(select max(id) from proofs where cid=p.cid) latest from proofs p join campaigns c on c.id=p.cid join art a on a.id=p.aid where p.token=?""",token)
     p['title']=json.loads(p.pop('config'))['title']
     return jsonify(p)
+
+from extras import install
+install(app,db,one,save,user,listing,listings,field,ROOT)
 
 if __name__=='__main__':
     port=int(os.environ.get('PORT','5193'))
