@@ -1,0 +1,9 @@
+.env*
+*.sqlite*
+*.db*
+*.tmp
+.venv
+__pycache__
+test*
+contact.jpg
+*.zip

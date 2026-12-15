@@ -1,0 +1,11 @@
+.env
+.env.*
+!.env.example
+*.db*
+*.sqlite*
+*.tmp
+__pycache__/
+.venv/
+.vercel/
+*.zip
+contact.jpg
